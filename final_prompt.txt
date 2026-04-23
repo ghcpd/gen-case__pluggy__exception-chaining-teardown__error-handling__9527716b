@@ -1,0 +1,53 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pytest-dev/pluggy
+- Local repo: /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_goldeneye_gplyvf9t/repo  (read & edit files here)
+- Docker container: bugbash-2eb4edb0  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Wrapper plugins can no longer suppress exceptions from other wrappers after upgrade
+
+Hi, I just upgraded pluggy to the latest development version and I'm running into something really frustrating. I have a pytest setup where I use multiple wrapper-style plugins. One of my plugins acts as a "safety net" — it wraps hook calls and catches any errors that happen during the cleanup phase of other plugins, logging the error and returning a fallback value instead.
+
+This has been working fine for over a year. After upgrading, my safety net plugin no longer catches the errors. The exceptions from the inner plugin just blow right through as if my outer wrapper doesn't exist. My test suite is now failing with unexpected ValueError and RuntimeError exceptions that used to be gracefully handled.
+
+To give some context: I have Plugin A which does some cleanup work after yield and might raise an error, and Plugin B which wraps around everything including Plugin A, catches any errors, and returns a safe default. Before the upgrade, Plugin B would successfully intercept Plugin A's error and my tests would get the fallback value. Now Plugin A's error just propagates to the test and crashes it.
+
+I thought maybe it was a Python version issue (I recently upgraded to 3.12) or maybe something changed with how generators work, but I tried going back to Python 3.11 and still see the same problem. It also doesn't seem to be related to the order I register the plugins — I tried swapping the registration order and it didn't help.
+
+This is blocking our CI pipeline because we rely on wrapper plugins being able to handle errors from other plugins. Is this a known regression? Has the behavior of nested wrappers changed intentionally?
+
+Environment:
+- Python 3.11 and 3.12 (both affected)
+- Ubuntu 22.04
+- pluggy installed from main branch
+
+## Setup (if needed)
+```bash
+docker exec bugbash-2eb4edb0 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_goldeneye_gplyvf9t/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-2eb4edb0 bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_goldeneye_gplyvf9t/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_goldeneye_gplyvf9t/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-2eb4edb0 bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_goldeneye_gplyvf9t/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
