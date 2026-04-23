@@ -1,0 +1,1759 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `32500760-aa69-4cfd-b548-5b9f56051a98`  
+> - **Started:** 4/23/2026, 1:52:48 AM  
+> - **Duration:** 1m 7s  
+> - **Exported:** 4/23/2026, 1:53:55 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_f27a39a8.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_f27a39a8.txt.**
+
+/tmp/prompt_f27a39a8.txt
+
+<details>
+<summary>54 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pytest-dev/pluggy
+7. - Local repo: /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo  (read & edit files here)
+8. - Docker container: bugbash-44c726cc  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Wrapper plugins can no longer suppress exceptions from other wrappers after upgrade
+12. 
+13. Hi, I just upgraded pluggy to the latest development version and I'm running into something really frustrating. I have a pytest setup where I use multiple wrapper-style plugins. One of my plugins acts as a "safety net" — it wraps hook calls and catches any errors that happen during the cleanup phase of other plugins, logging the error and returning a fallback value instead.
+14. 
+15. This has been working fine for over a year. After upgrading, my safety net plugin no longer catches the errors. The exceptions from the inner plugin just blow right through as if my outer wrapper doesn't exist. My test suite is now failing with unexpected ValueError and RuntimeError exceptions that used to be gracefully handled.
+16. 
+17. To give some context: I have Plugin A which does some cleanup work after yield and might raise an error, and Plugin B which wraps around everything including Plugin A, catches any errors, and returns a safe default. Before the upgrade, Plugin B would successfully intercept Plugin A's error and my tests would get the fallback value. Now Plugin A's error just propagates to the test and crashes it.
+18. 
+19. I thought maybe it was a Python version issue (I recently upgraded to 3.12) or maybe something changed with how generators work, but I tried going back to Python 3.11 and still see the same problem. It also doesn't seem to be related to the order I register the plugins — I tried swapping the registration order and it didn't help.
+20. 
+21. This is blocking our CI pipeline because we rely on wrapper plugins being able to handle errors from other plugins. Is this a known regression? Has the behavior of nested wrappers changed intentionally?
+22. 
+23. Environment:
+24. - Python 3.11 and 3.12 (both affected)
+25. - Ubuntu 22.04
+26. - pluggy installed from main branch
+27. 
+28. ## Setup (if needed)
+29. ```bash
+30. docker exec bugbash-44c726cc bash -c "cd /repo && pip install -e ."
+31. ```
+32. 
+33. ## Testing
+34. Files are bind-mounted — edits in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo are immediately visible
+35. in the container. No sync step is needed.
+36. ```bash
+37. docker exec bugbash-44c726cc bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+38. ```
+39. 
+40. ## Workflow
+41. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo.
+42.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+43. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+44. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo.
+45. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+46.    docker exec bugbash-44c726cc bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+47. 5. **Iterate** until all tests pass.
+48. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo && git diff` to output the final patch.
+49. 
+50. IMPORTANT:
+51. - Only modify files necessary to fix the bug.
+52. - Do NOT refactor or change unrelated code.
+53. - Ensure ALL existing tests still pass.
+54.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the core pluggy implementation first so I can trace wrapper teardown behavior from the source rather than from tests.
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo**
+
+"src/pluggy/*.py" in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo
+
+<details>
+<summary>7 matches</summary>
+
+```
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_result.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_warnings.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_tracing.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/__init__.py
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `bash`
+
+**Check worktree status**
+
+$ cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py
+
+<details>
+<summary>241 lines</summary>
+
+```
+1. """
+2. Call loop machinery
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. from collections.abc import Generator
+8. from collections.abc import Mapping
+9. from collections.abc import Sequence
+10. import threading
+11. from typing import cast
+12. from typing import final
+13. from typing import NoReturn
+14. from typing import TYPE_CHECKING
+15. from typing import TypeAlias
+16. import warnings
+17. 
+18. from ._hooks import HookImpl
+19. from ._result import HookCallError
+20. from ._result import Result
+21. from ._warnings import PluggyTeardownRaisedWarning
+22. 
+23. 
+24. # Need to distinguish between old- and new-style hook wrappers.
+25. # Wrapping with a tuple is the fastest type-safe way I found to do it.
+26. Teardown: TypeAlias = Generator[None, object, object]
+27. 
+28. # Thread-local storage for hook call context tracking.
+29. _context_local = threading.local()
+30. 
+31. 
+32. @final
+33. class HookCallContext:
+34.     """Context object for the currently executing hook call.
+35. 
+36.     Provides metadata about the active hook execution, including the hook
+37.     name, call depth (for nested hook calls), and whether this is a
+38.     firstresult call. Accessible via :func:`get_hook_call_context`.
+39. 
+40.     .. versionadded:: 1.6.0
+41.     """
+42. 
+43.     __slots__ = ("hook_name", "depth", "firstresult", "caller_kwargs")
+44. 
+45.     def __init__(
+46.         self,
+47.         hook_name: str,
+48.         depth: int,
+49.         firstresult: bool,
+50.         caller_kwargs: Mapping[str, object],
+51.     ) -> None:
+52.         #: Name of the hook being called.
+53.         self.hook_name = hook_name
+54.         #: Nesting depth of hook calls, starting from 1.
+55.         self.depth = depth
+56.         #: Whether this hook call returns only the first result.
+57.         self.firstresult = firstresult
+58.         #: The keyword arguments passed to the hook call.
+59.         self.caller_kwargs = caller_kwargs
+60. 
+61.     def __repr__(self) -> str:
+62.         return (
+63.             f"<HookCallContext hook_name={self.hook_name!r} "
+64.             f"depth={self.depth} firstresult={self.firstresult}>"
+65.         )
+66. 
+67. 
+68. def get_hook_call_context() -> HookCallContext | None:
+69.     """Return the context of the currently executing hook call, or ``None``
+70.     if not inside a hook call.
+71. 
+72.     This can be used by hook implementations to inspect metadata about the
+73.     current hook execution, such as the hook name and nesting depth.
+74. 
+75.     .. versionadded:: 1.6.0
+76.     """
+77.     return getattr(_context_local, "current_context", None)
+78. 
+79. 
+80. def run_old_style_hookwrapper(
+81.     hook_impl: HookImpl, hook_name: str, args: Sequence[object]
+82. ) -> Teardown:
+83.     """
+84.     backward compatibility wrapper to run a old style hookwrapper as a wrapper
+85.     """
+86.     if TYPE_CHECKING:
+87.         teardown = cast(Teardown, hook_impl.function(*args))
+88.     else:
+89.         teardown = hook_impl.function(*args)
+90.     try:
+91.         next(teardown)
+92.     except StopIteration:
+93.         _raise_wrapfail(teardown, "did not yield")
+94.     try:
+95.         res = yield
+96.         result = Result(res, None, hook_name=hook_name)
+97.     except BaseException as exc:
+98.         result = Result(None, exc, hook_name=hook_name)
+99.     try:
+100.         teardown.send(result)
+101.     except StopIteration:
+102.         pass
+103.     except BaseException as e:
+104.         _warn_teardown_exception(hook_name, hook_impl, e)
+105.         raise
+106.     else:
+107.         _raise_wrapfail(teardown, "has second yield")
+108.     finally:
+109.         teardown.close()
+110.     return result.get_result()
+111. 
+112. 
+113. def _raise_wrapfail(
+114.     wrap_controller: Generator[None, object, object],
+115.     msg: str,
+116. ) -> NoReturn:
+117.     co = wrap_controller.gi_code  # type: ignore[attr-defined]
+118.     raise RuntimeError(
+119.         f"wrap_controller at {co.co_name!r} {co.co_filename}:{co.co_firstlineno} {msg}"
+120.     )
+121. 
+122. 
+123. def _warn_teardown_exception(
+124.     hook_name: str, hook_impl: HookImpl, e: BaseException
+125. ) -> None:
+126.     msg = (
+127.         f"A plugin raised an exception during an old-style hookwrapper teardown.\n"
+128.         f"Plugin: {hook_impl.plugin_name}, Hook: {hook_name}\n"
+129.         f"{type(e).__name__}: {e}\n"
+130.         f"For more information see https://pluggy.readthedocs.io/en/stable/api_reference.html#pluggy.PluggyTeardownRaisedWarning"  # noqa: E501
+131.     )
+132.     warnings.warn(PluggyTeardownRaisedWarning(msg), stacklevel=6)
+133. 
+134. 
+135. def _multicall(
+136.     hook_name: str,
+137.     hook_impls: Sequence[HookImpl],
+138.     caller_kwargs: Mapping[str, object],
+139.     firstresult: bool,
+140. ) -> object | list[object]:
+141.     """Execute a call into multiple python functions/methods and return the
+142.     result(s).
+143. 
+144.     ``caller_kwargs`` comes from HookCaller.__call__().
+145.     """
+146.     __tracebackhide__ = True
+147. 
+148.     # Set up hook call context for depth tracking and introspection.
+149.     parent_context = getattr(_context_local, "current_context", None)
+150.     depth = (parent_context.depth + 1) if parent_context is not None else 1
+151.     context = HookCallContext(hook_name, depth, firstresult, caller_kwargs)
+152.     _context_local.current_context = context
+153. 
+154.     results: list[object] = []
+155.     exception = None
+156.     teardowns: list[Teardown] = []
+157.     try:  # run impl and wrapper setup functions in a loop
+158.         for hook_impl in reversed(hook_impls):
+159.             try:
+160.                 args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+161.             except KeyError as e:
+162.                 raise HookCallError(
+163.                     f"hook call must provide argument {e.args[0]!r}"
+164.                 ) from e
+165. 
+166.             if hook_impl.hookwrapper:
+167.                 function_gen = run_old_style_hookwrapper(hook_impl, hook_name, args)
+168. 
+169.                 next(function_gen)  # first yield
+170.                 teardowns.append(function_gen)
+171. 
+172.             elif hook_impl.wrapper:
+173.                 res = hook_impl.function(*args)
+174.                 # If this cast is not valid, a type error is raised below,
+175.                 # which is the desired response.
+176.                 if TYPE_CHECKING:
+177.                     function_gen = cast(Generator[None, object, object], res)
+178.                 else:
+179.                     function_gen = res
+180.                 try:
+181.                     next(function_gen)  # first yield
+182.                 except StopIteration:
+183.                     _raise_wrapfail(function_gen, "did not yield")
+184.                 teardowns.append(function_gen)
+185.             else:
+186.                 res = hook_impl.function(*args)
+187.                 if res is not None:
+188.                     results.append(res)
+189.                     if firstresult:  # halt further impl calls
+190.                         break
+191.     except BaseException as exc:
+192.         exception = exc
+193.     finally:
+194.         if firstresult:  # first result hooks return a single value
+195.             result = results[0] if results else None
+196.         else:
+197.             result = results
+198. 
+199.         # run all wrapper post-yield blocks
+200.         for teardown in reversed(teardowns):
+201.             try:
+202.                 if exception is not None:
+203.                     try:
+204.                         teardown.throw(exception)
+205.                     except RuntimeError as re:
+206.                         # StopIteration from generator causes RuntimeError
+207.                         # even for coroutine usage - see #544
+208.                         if (
+209.                             isinstance(exception, StopIteration)
+210.                             and re.__cause__ is exception
+211.                         ):
+212.                             teardown.close()
+213.                             continue
+214.                         else:
+215.                             raise
+216.                 else:
+217.                     teardown.send(result)
+218.                 # Following is unreachable for a well behaved hook wrapper.
+219.                 # Try to force finalizers otherwise postponed till GC action.
+220.                 # Note: close() may raise if generator handles GeneratorExit.
+221.                 teardown.close()
+222.             except StopIteration as si:
+223.                 result = si.value
+224.                 continue
+225.             except BaseException as e:
+226.                 # Chain exceptions through wrappers for better debugging:
+227.                 # preserve the causal relationship between wrapper failures
+228.                 # so the full context is available in tracebacks.
+229.                 if exception is not None and e is not exception:
+230.                     e.__cause__ = exception
+231.                 exception = e
+232.                 continue
+233.             _raise_wrapfail(teardown, "has second yield")
+234. 
+235.     if exception is not None:
+236.         _context_local.current_context = parent_context
+237.         raise exception
+238.     else:
+239.         _context_local.current_context = parent_context
+240.         return result
+241.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_result.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_result.py
+
+<details>
+<summary>156 lines</summary>
+
+```
+1. """
+2. Hook wrapper "result" utilities.
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. import time
+8. from collections.abc import Callable
+9. from types import TracebackType
+10. from typing import cast
+11. from typing import final
+12. from typing import Generic
+13. from typing import TypeAlias
+14. from typing import TypeVar
+15. 
+16. 
+17. _ExcInfo: TypeAlias = tuple[type[BaseException], BaseException, TracebackType | None]
+18. ResultType = TypeVar("ResultType")
+19. 
+20. 
+21. class HookCallError(Exception):
+22.     """Hook was called incorrectly."""
+23. 
+24. 
+25. @final
+26. class Result(Generic[ResultType]):
+27.     """An object used to inspect and set the result in a :ref:`hook wrapper
+28.     <hookwrappers>`."""
+29. 
+30.     __slots__ = ("_result", "_exception", "_traceback", "_hook_name", "_created_at")
+31. 
+32.     def __init__(
+33.         self,
+34.         result: ResultType | None,
+35.         exception: BaseException | None,
+36.         hook_name: str | None = None,
+37.     ) -> None:
+38.         """:meta private:"""
+39.         self._result = result
+40.         self._exception = exception
+41.         # Exception __traceback__ is mutable, this keeps the original.
+42.         self._traceback = exception.__traceback__ if exception is not None else None
+43.         #: The name of the hook that produced this result, if available.
+44.         self._hook_name = hook_name
+45.         self._created_at = time.monotonic()
+46. 
+47.     @property
+48.     def hook_name(self) -> str | None:
+49.         """The name of the hook call that produced this result, or ``None``
+50.         if not available.
+51. 
+52.         .. versionadded:: 1.6.0
+53.         """
+54.         return self._hook_name
+55. 
+56.     @property
+57.     def created_at(self) -> float:
+58.         """Monotonic timestamp of when this result was created.
+59. 
+60.         .. versionadded:: 1.6.0
+61.         """
+62.         return self._created_at
+63. 
+64.     @property
+65.     def excinfo(self) -> _ExcInfo | None:
+66.         """:meta private:"""
+67.         exc = self._exception
+68.         if exc is None:
+69.             return None
+70.         else:
+71.             return (type(exc), exc, self._traceback)
+72. 
+73.     @property
+74.     def exception(self) -> BaseException | None:
+75.         """:meta private:"""
+76.         return self._exception
+77. 
+78.     @property
+79.     def exception_chain(self) -> list[BaseException]:
+80.         """Return the chain of exceptions linked via ``__cause__``.
+81. 
+82.         When exceptions propagate through multiple hook wrappers, each
+83.         wrapper's failure is chained via ``__cause__``. This property
+84.         returns the full chain as a list, from the most recent exception
+85.         to the original cause.
+86. 
+87.         Returns an empty list if there is no exception.
+88. 
+89.         .. versionadded:: 1.6.0
+90.         """
+91.         chain: list[BaseException] = []
+92.         exc = self._exception
+93.         seen: set[int] = set()
+94.         while exc is not None and id(exc) not in seen:
+95.             chain.append(exc)
+96.             seen.add(id(exc))
+97.             exc = exc.__cause__
+98.         return chain
+99. 
+100.     @classmethod
+101.     def from_call(
+102.         cls,
+103.         func: Callable[[], ResultType],
+104.         hook_name: str | None = None,
+105.     ) -> Result[ResultType]:
+106.         """:meta private:"""
+107.         __tracebackhide__ = True
+108.         result = exception = None
+109.         try:
+110.             result = func()
+111.         except BaseException as exc:
+112.             exception = exc
+113.         return cls(result, exception, hook_name=hook_name)
+114. 
+115.     def force_result(self, result: ResultType) -> None:
+116.         """Force the result(s) to ``result``.
+117. 
+118.         If the hook was marked as a ``firstresult`` a single value should
+119.         be set, otherwise set a (modified) list of results. Any exceptions
+120.         found during invocation will be deleted.
+121. 
+122.         This overrides any previous result or exception.
+123.         """
+124.         self._result = result
+125.         self._exception = None
+126.         self._traceback = None
+127. 
+128.     def force_exception(self, exception: BaseException) -> None:
+129.         """Force the result to fail with ``exception``.
+130. 
+131.         This overrides any previous result or exception.
+132. 
+133.         .. versionadded:: 1.1.0
+134.         """
+135.         self._result = None
+136.         self._exception = exception
+137.         self._traceback = exception.__traceback__ if exception is not None else None
+138. 
+139.     def get_result(self) -> ResultType:
+140.         """Get the result(s) for this hook call.
+141. 
+142.         If the hook was marked as a ``firstresult`` only a single value
+143.         will be returned, otherwise a list of results.
+144.         """
+145.         __tracebackhide__ = True
+146.         exc = self._exception
+147.         tb = self._traceback
+148.         if exc is None:
+149.             return cast(ResultType, self._result)
+150.         else:
+151.             raise exc.with_traceback(tb)
+152. 
+153. 
+154. # Historical name (pluggy<=1.2), kept for backward compatibility.
+155. _Result = Result
+156.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py
+
+```
+File too large to read at once (24.7 KB). Consider using the grep tool to search within the file, or view with view_range to read specific sections.
+```
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py
+
+```
+File too large to read at once (20.1 KB). Consider using the grep tool to search within the file, or view with view_range to read specific sections.
+```
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_tracing.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_tracing.py
+
+<details>
+<summary>69 lines</summary>
+
+```
+1. """
+2. Tracing utils
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. from collections.abc import Callable
+8. from collections.abc import Sequence
+9. from typing import Any
+10. 
+11. 
+12. _Writer = Callable[[str], object]
+13. _Processor = Callable[[tuple[str, ...], tuple[Any, ...]], object]
+14. 
+15. 
+16. class TagTracer:
+17.     def __init__(self) -> None:
+18.         self._tags2proc: dict[tuple[str, ...], _Processor] = {}
+19.         self._writer: _Writer | None = None
+20.         self.indent = 0
+21. 
+22.     def get(self, name: str) -> TagTracerSub:
+23.         return TagTracerSub(self, (name,))
+24. 
+25.     def _format_message(self, tags: Sequence[str], args: Sequence[object]) -> str:
+26.         if isinstance(args[-1], dict):
+27.             extra = args[-1]
+28.             args = args[:-1]
+29.         else:
+30.             extra = {}
+31. 
+32.         content = " ".join(map(str, args))
+33.         indent = "  " * self.indent
+34. 
+35.         lines = [f"{indent}{content} [{':'.join(tags)}]\n"]
+36. 
+37.         for name, value in extra.items():
+38.             lines.append(f"{indent}    {name}: {value}\n")
+39. 
+40.         return "".join(lines)
+41. 
+42.     def _processmessage(self, tags: tuple[str, ...], args: tuple[object, ...]) -> None:
+43.         if self._writer is not None and args:
+44.             self._writer(self._format_message(tags, args))
+45.         if processor := self._tags2proc.get(tags):
+46.             processor(tags, args)
+47. 
+48.     def setwriter(self, writer: _Writer | None) -> None:
+49.         self._writer = writer
+50. 
+51.     def setprocessor(self, tags: str | tuple[str, ...], processor: _Processor) -> None:
+52.         if isinstance(tags, str):
+53.             tags = tuple(tags.split(":"))
+54.         else:
+55.             assert isinstance(tags, tuple)
+56.         self._tags2proc[tags] = processor
+57. 
+58. 
+59. class TagTracerSub:
+60.     def __init__(self, root: TagTracer, tags: tuple[str, ...]) -> None:
+61.         self.root = root
+62.         self.tags = tags
+63. 
+64.     def __call__(self, *args: object) -> None:
+65.         self.root._processmessage(self.tags, args)
+66. 
+67.     def get(self, name: str) -> TagTracerSub:
+68.         return self.__class__(self.root, self.tags + (name,))
+69.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_warnings.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_warnings.py
+
+<details>
+<summary>28 lines</summary>
+
+```
+1. from typing import final
+2. 
+3. 
+4. class PluggyWarning(UserWarning):
+5.     """Base class for all warnings emitted by pluggy."""
+6. 
+7.     __module__ = "pluggy"
+8. 
+9. 
+10. @final
+11. class PluggyTeardownRaisedWarning(PluggyWarning):
+12.     """A plugin raised an exception during an :ref:`old-style hookwrapper
+13.     <old_style_hookwrappers>` teardown.
+14. 
+15.     Such exceptions are not handled by pluggy, and may cause subsequent
+16.     teardowns to be executed at unexpected times, or be skipped entirely.
+17. 
+18.     This is an issue in the plugin implementation.
+19. 
+20.     If the exception is unintended, fix the underlying cause.
+21. 
+22.     If the exception is intended, switch to :ref:`new-style hook wrappers
+23.     <hookwrappers>`, or use :func:`result.force_exception()
+24.     <pluggy.Result.force_exception>` to set the exception instead of raising.
+25.     """
+26. 
+27.     __module__ = "pluggy"
+28.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/__init__.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/__init__.py
+
+<details>
+<summary>43 lines</summary>
+
+```
+1. __all__ = [
+2.     "__version__",
+3.     "PluginManager",
+4.     "PluginValidationError",
+5.     "HookCaller",
+6.     "HookCallError",
+7.     "HookCallContext",
+8.     "HookspecOpts",
+9.     "HookimplOpts",
+10.     "HookImpl",
+11.     "HookRelay",
+12.     "HookspecMarker",
+13.     "HookimplMarker",
+14.     "Result",
+15.     "PluggyWarning",
+16.     "PluggyTeardownRaisedWarning",
+17.     "get_hook_call_context",
+18. ]
+19. from ._callers import get_hook_call_context
+20. from ._callers import HookCallContext
+21. from ._hooks import HookCaller
+22. from ._hooks import HookImpl
+23. from ._hooks import HookimplMarker
+24. from ._hooks import HookimplOpts
+25. from ._hooks import HookRelay
+26. from ._hooks import HookspecMarker
+27. from ._hooks import HookspecOpts
+28. from ._manager import PluginManager
+29. from ._manager import PluginValidationError
+30. from ._result import HookCallError
+31. from ._result import Result
+32. from ._warnings import PluggyTeardownRaisedWarning
+33. from ._warnings import PluggyWarning
+34. 
+35. 
+36. def __getattr__(name: str) -> str:
+37.     if name == "__version__":
+38.         from importlib.metadata import version
+39. 
+40.         return version("pluggy")
+41. 
+42.     raise AttributeError(f"module {__name__} has no attribute {name!r}")
+43.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### 💬 Copilot
+
+I found the likely regression point in wrapper teardown exception chaining; now I’m narrowing the surrounding call flow to keep the patch surgical.
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "wrapper|hookwrapper|Result\\(|_multicall|get_result|force_result|force_exception",
+  "path": "/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py",
+  "output_mode": "content",
+  "-n": true,
+  "-C": 3
+}
+```
+
+</details>
+
+<details>
+<summary>7 lines</summary>
+
+```
+Output too large to read at once (26.2 KB). Saved to: /tmp/copilot-tool-output-1776909196994-oxbwyq.txt
+Consider using tools like grep (for searching), head/tail (for viewing start/end), view with view_range (for specific sections), or jq (for JSON) to examine portions of the output.
+
+Preview (first 500 chars):
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py-56-class HookimplOpts(TypedDict):
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py-57-    """Options for a hook implementation."""
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py-58-
+/tmp/bugbash_gen-case__pluggy_
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "_multicall|Result\\(|exception_chain|hookwrapper|wrapper",
+  "path": "/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py",
+  "output_mode": "content",
+  "-n": true,
+  "-C": 3
+}
+```
+
+</details>
+
+<details>
+<summary>50 lines</summary>
+
+```
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-14-import warnings
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-15-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-16-from . import _tracing
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:17:from ._callers import _multicall
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-18-from ._callers import get_hook_call_context
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-19-from ._callers import HookCallContext
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-20-from ._hooks import _HookImplFunction
+--
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-111-        self.trace: Final[_tracing.TagTracerSub] = _tracing.TagTracer().get(
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-112-            "pluginmanage"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-113-        )
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:114:        self._inner_hookexec = _multicall
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-115-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-116-    def _hookexec(
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-117-        self,
+--
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-331-        return None
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-332-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-333-    def _verify_hook(self, hook: HookCaller, hookimpl: HookImpl) -> None:
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:334:        if hook.is_historic() and (hookimpl.hookwrapper or hookimpl.wrapper):
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-335-            raise PluginValidationError(
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-336-                hookimpl.plugin,
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-337-                f"Plugin {hookimpl.plugin_name!r}\nhook {hook.name!r}\n"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:338:                "historic incompatible with yield/wrapper/hookwrapper",
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-339-            )
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-340-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-341-        assert hook.spec is not None
+--
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-360-                    _warn_for_function(argname_warning, hookimpl.function)
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-361-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-362-        if (
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:363:            hookimpl.wrapper or hookimpl.hookwrapper
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-364-        ) and not inspect.isgeneratorfunction(hookimpl.function):
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-365-            raise PluginValidationError(
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-366-                hookimpl.plugin,
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-367-                f"Plugin {hookimpl.plugin_name!r} for hook {hook.name!r}\n"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-368-                f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:369:                "Declared as wrapper=True or hookwrapper=True "
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-370-                "but function is not a generator function",
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-371-            )
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-372-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:373:        if hookimpl.wrapper and hookimpl.hookwrapper:
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-374-            raise PluginValidationError(
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-375-                hookimpl.plugin,
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-376-                f"Plugin {hookimpl.plugin_name!r} for hook {hook.name!r}\n"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-377-                f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py:378:                "The wrapper=True and hookwrapper=True options are mutually exclusive",
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-379-            )
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-380-
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py-381-    def check_pending(self) -> None:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_hooks.py (lines 1-260)
+
+<details>
+<summary>260 lines</summary>
+
+```
+1. """
+2. Internal hook annotation, representation and calling machinery.
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. from collections.abc import Callable
+8. from collections.abc import Generator
+9. from collections.abc import Mapping
+10. from collections.abc import Sequence
+11. from collections.abc import Set
+12. import inspect
+13. import sys
+14. from types import ModuleType
+15. from typing import Any
+16. from typing import Final
+17. from typing import final
+18. from typing import overload
+19. from typing import TYPE_CHECKING
+20. from typing import TypeAlias
+21. from typing import TypedDict
+22. from typing import TypeVar
+23. import warnings
+24. 
+25. from ._result import Result
+26. 
+27. 
+28. _T = TypeVar("_T")
+29. _F = TypeVar("_F", bound=Callable[..., object])
+30. 
+31. _Namespace: TypeAlias = ModuleType | type
+32. _Plugin: TypeAlias = object
+33. _HookExec: TypeAlias = Callable[
+34.     [str, Sequence["HookImpl"], Mapping[str, object], bool],
+35.     object | list[object],
+36. ]
+37. _HookImplFunction: TypeAlias = Callable[..., _T | Generator[None, Result[_T], None]]
+38. 
+39. 
+40. class HookspecOpts(TypedDict):
+41.     """Options for a hook specification."""
+42. 
+43.     #: Whether the hook is :ref:`first result only <firstresult>`.
+44.     firstresult: bool
+45.     #: Whether the hook is :ref:`historic <historic>`.
+46.     historic: bool
+47.     #: Whether the hook :ref:`warns when implemented <warn_on_impl>`.
+48.     warn_on_impl: Warning | None
+49.     #: Whether the hook warns when :ref:`certain arguments are requested
+50.     #: <warn_on_impl>`.
+51.     #:
+52.     #: .. versionadded:: 1.5
+53.     warn_on_impl_args: Mapping[str, Warning] | None
+54. 
+55. 
+56. class HookimplOpts(TypedDict):
+57.     """Options for a hook implementation."""
+58. 
+59.     #: Whether the hook implementation is a :ref:`wrapper <hookwrapper>`.
+60.     wrapper: bool
+61.     #: Whether the hook implementation is an :ref:`old-style wrapper
+62.     #: <old_style_hookwrappers>`.
+63.     hookwrapper: bool
+64.     #: Whether validation against a hook specification is :ref:`optional
+65.     #: <optionalhook>`.
+66.     optionalhook: bool
+67.     #: Whether to try to order this hook implementation :ref:`first
+68.     #: <callorder>`.
+69.     tryfirst: bool
+70.     #: Whether to try to order this hook implementation :ref:`last
+71.     #: <callorder>`.
+72.     trylast: bool
+73.     #: The name of the hook specification to match, see :ref:`specname`.
+74.     specname: str | None
+75. 
+76. 
+77. @final
+78. class HookspecMarker:
+79.     """Decorator for marking functions as hook specifications.
+80. 
+81.     Instantiate it with a project_name to get a decorator.
+82.     Calling :meth:`PluginManager.add_hookspecs` later will discover all marked
+83.     functions if the :class:`PluginManager` uses the same project name.
+84.     """
+85. 
+86.     __slots__ = ("project_name",)
+87. 
+88.     def __init__(self, project_name: str) -> None:
+89.         self.project_name: Final = project_name
+90. 
+91.     @overload
+92.     def __call__(
+93.         self,
+94.         function: _F,
+95.         firstresult: bool = False,
+96.         historic: bool = False,
+97.         warn_on_impl: Warning | None = None,
+98.         warn_on_impl_args: Mapping[str, Warning] | None = None,
+99.     ) -> _F: ...
+100. 
+101.     @overload  # noqa: F811
+102.     def __call__(  # noqa: F811
+103.         self,
+104.         function: None = ...,
+105.         firstresult: bool = ...,
+106.         historic: bool = ...,
+107.         warn_on_impl: Warning | None = ...,
+108.         warn_on_impl_args: Mapping[str, Warning] | None = ...,
+109.     ) -> Callable[[_F], _F]: ...
+110. 
+111.     def __call__(  # noqa: F811
+112.         self,
+113.         function: _F | None = None,
+114.         firstresult: bool = False,
+115.         historic: bool = False,
+116.         warn_on_impl: Warning | None = None,
+117.         warn_on_impl_args: Mapping[str, Warning] | None = None,
+118.     ) -> _F | Callable[[_F], _F]:
+119.         """If passed a function, directly sets attributes on the function
+120.         which will make it discoverable to :meth:`PluginManager.add_hookspecs`.
+121. 
+122.         If passed no function, returns a decorator which can be applied to a
+123.         function later using the attributes supplied.
+124. 
+125.         :param firstresult:
+126.             If ``True``, the 1:N hook call (N being the number of registered
+127.             hook implementation functions) will stop at I<=N when the I'th
+128.             function returns a non-``None`` result. See :ref:`firstresult`.
+129. 
+130.         :param historic:
+131.             If ``True``, every call to the hook will be memorized and replayed
+132.             on plugins registered after the call was made. See :ref:`historic`.
+133. 
+134.         :param warn_on_impl:
+135.             If given, every implementation of this hook will trigger the given
+136.             warning. See :ref:`warn_on_impl`.
+137. 
+138.         :param warn_on_impl_args:
+139.             If given, every implementation of this hook which requests one of
+140.             the arguments in the dict will trigger the corresponding warning.
+141.             See :ref:`warn_on_impl`.
+142. 
+143.             .. versionadded:: 1.5
+144.         """
+145. 
+146.         def setattr_hookspec_opts(func: _F) -> _F:
+147.             if historic and firstresult:
+148.                 raise ValueError("cannot have a historic firstresult hook")
+149.             opts: HookspecOpts = {
+150.                 "firstresult": firstresult,
+151.                 "historic": historic,
+152.                 "warn_on_impl": warn_on_impl,
+153.                 "warn_on_impl_args": warn_on_impl_args,
+154.             }
+155.             setattr(func, self.project_name + "_spec", opts)
+156.             return func
+157. 
+158.         if function is not None:
+159.             return setattr_hookspec_opts(function)
+160.         else:
+161.             return setattr_hookspec_opts
+162. 
+163. 
+164. @final
+165. class HookimplMarker:
+166.     """Decorator for marking functions as hook implementations.
+167. 
+168.     Instantiate it with a ``project_name`` to get a decorator.
+169.     Calling :meth:`PluginManager.register` later will discover all marked
+170.     functions if the :class:`PluginManager` uses the same project name.
+171.     """
+172. 
+173.     __slots__ = ("project_name",)
+174. 
+175.     def __init__(self, project_name: str) -> None:
+176.         self.project_name: Final = project_name
+177. 
+178.     @overload
+179.     def __call__(
+180.         self,
+181.         function: _F,
+182.         hookwrapper: bool = ...,
+183.         optionalhook: bool = ...,
+184.         tryfirst: bool = ...,
+185.         trylast: bool = ...,
+186.         specname: str | None = ...,
+187.         wrapper: bool = ...,
+188.     ) -> _F: ...
+189. 
+190.     @overload  # noqa: F811
+191.     def __call__(  # noqa: F811
+192.         self,
+193.         function: None = ...,
+194.         hookwrapper: bool = ...,
+195.         optionalhook: bool = ...,
+196.         tryfirst: bool = ...,
+197.         trylast: bool = ...,
+198.         specname: str | None = ...,
+199.         wrapper: bool = ...,
+200.     ) -> Callable[[_F], _F]: ...
+201. 
+202.     def __call__(  # noqa: F811
+203.         self,
+204.         function: _F | None = None,
+205.         hookwrapper: bool = False,
+206.         optionalhook: bool = False,
+207.         tryfirst: bool = False,
+208.         trylast: bool = False,
+209.         specname: str | None = None,
+210.         wrapper: bool = False,
+211.     ) -> _F | Callable[[_F], _F]:
+212.         """If passed a function, directly sets attributes on the function
+213.         which will make it discoverable to :meth:`PluginManager.register`.
+214. 
+215.         If passed no function, returns a decorator which can be applied to a
+216.         function later using the attributes supplied.
+217. 
+218.         :param optionalhook:
+219.             If ``True``, a missing matching hook specification will not result
+220.             in an error (by default it is an error if no matching spec is
+221.             found). See :ref:`optionalhook`.
+222. 
+223.         :param tryfirst:
+224.             If ``True``, this hook implementation will run as early as possible
+225.             in the chain of N hook implementations for a specification. See
+226.             :ref:`callorder`.
+227. 
+228.         :param trylast:
+229.             If ``True``, this hook implementation will run as late as possible
+230.             in the chain of N hook implementations for a specification. See
+231.             :ref:`callorder`.
+232. 
+233.         :param wrapper:
+234.             If ``True`` ("new-style hook wrapper"), the hook implementation
+235.             needs to execute exactly one ``yield``. The code before the
+236.             ``yield`` is run early before any non-hook-wrapper function is run.
+237.             The code after the ``yield`` is run after all non-hook-wrapper
+238.             functions have run. The ``yield`` receives the result value of the
+239.             inner calls, or raises the exception of inner calls (including
+240.             earlier hook wrapper calls). The return value of the function
+241.             becomes the return value of the hook, and a raised exception becomes
+242.             the exception of the hook. See :ref:`hookwrapper`.
+243. 
+244.         :param hookwrapper:
+245.             If ``True`` ("old-style hook wrapper"), the hook implementation
+246.             needs to execute exactly one ``yield``. The code before the
+247.             ``yield`` is run early before any non-hook-wrapper function is run.
+248.             The code after the ``yield`` is run after all non-hook-wrapper
+249.             function have run  The ``yield`` receives a :class:`Result` object
+250.             representing the exception or result outcome of the inner calls
+251.             (including earlier hook wrapper calls). This option is mutually
+252.             exclusive with ``wrapper``. See :ref:`old_style_hookwrapper`.
+253. 
+254.         :param specname:
+255.             If provided, the given name will be used instead of the function
+256.             name when matching this hook implementation to a hook specification
+257.             during registration. See :ref:`specname`.
+258. 
+259.         .. versionadded:: 1.2.0
+260.             The ``wrapper`` parameter.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_manager.py (lines 1-260)
+
+<details>
+<summary>260 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. from collections.abc import Callable
+4. from collections.abc import Iterable
+5. from collections.abc import Mapping
+6. from collections.abc import Sequence
+7. import inspect
+8. import types
+9. from typing import Any
+10. from typing import cast
+11. from typing import Final
+12. from typing import TYPE_CHECKING
+13. from typing import TypeAlias
+14. import warnings
+15. 
+16. from . import _tracing
+17. from ._callers import _multicall
+18. from ._callers import get_hook_call_context
+19. from ._callers import HookCallContext
+20. from ._hooks import _HookImplFunction
+21. from ._hooks import _Namespace
+22. from ._hooks import _Plugin
+23. from ._hooks import _SubsetHookCaller
+24. from ._hooks import HookCaller
+25. from ._hooks import HookImpl
+26. from ._hooks import HookimplOpts
+27. from ._hooks import HookRelay
+28. from ._hooks import HookspecOpts
+29. from ._hooks import normalize_hookimpl_opts
+30. from ._result import Result
+31. 
+32. 
+33. if TYPE_CHECKING:
+34.     # importtlib.metadata import is slow, defer it.
+35.     import importlib.metadata
+36. 
+37. 
+38. _BeforeTrace: TypeAlias = Callable[[str, Sequence[HookImpl], Mapping[str, Any]], None]
+39. _AfterTrace: TypeAlias = Callable[
+40.     [Result[Any], str, Sequence[HookImpl], Mapping[str, Any]], None
+41. ]
+42. 
+43. 
+44. def _warn_for_function(warning: Warning, function: Callable[..., object]) -> None:
+45.     func = cast(types.FunctionType, function)
+46.     warnings.warn_explicit(
+47.         warning,
+48.         type(warning),
+49.         lineno=func.__code__.co_firstlineno,
+50.         filename=func.__code__.co_filename,
+51.     )
+52. 
+53. 
+54. class PluginValidationError(Exception):
+55.     """Plugin failed validation.
+56. 
+57.     :param plugin: The plugin which failed validation.
+58.     :param message: Error message.
+59.     """
+60. 
+61.     def __init__(self, plugin: _Plugin, message: str) -> None:
+62.         super().__init__(message)
+63.         #: The plugin which failed validation.
+64.         self.plugin = plugin
+65. 
+66. 
+67. class DistFacade:
+68.     """Emulate a pkg_resources Distribution"""
+69. 
+70.     def __init__(self, dist: importlib.metadata.Distribution) -> None:
+71.         self._dist = dist
+72. 
+73.     @property
+74.     def project_name(self) -> str:
+75.         name: str = self.metadata["name"]
+76.         return name
+77. 
+78.     def __getattr__(self, attr: str, default: Any | None = None) -> Any:
+79.         return getattr(self._dist, attr, default)
+80. 
+81.     def __dir__(self) -> list[str]:
+82.         return sorted(dir(self._dist) + ["_dist", "project_name"])
+83. 
+84. 
+85. class PluginManager:
+86.     """Core class which manages registration of plugin objects and 1:N hook
+87.     calling.
+88. 
+89.     You can register new hooks by calling :meth:`add_hookspecs(module_or_class)
+90.     <PluginManager.add_hookspecs>`.
+91. 
+92.     You can register plugin objects (which contain hook implementations) by
+93.     calling :meth:`register(plugin) <PluginManager.register>`.
+94. 
+95.     For debugging purposes you can call :meth:`PluginManager.enable_tracing`
+96.     which will subsequently send debug information to the trace helper.
+97. 
+98.     :param project_name:
+99.         The short project name. Prefer snake case. Make sure it's unique!
+100.     """
+101. 
+102.     def __init__(self, project_name: str) -> None:
+103.         #: The project name.
+104.         self.project_name: Final = project_name
+105.         self._name2plugin: Final[dict[str, _Plugin]] = {}
+106.         self._plugin_distinfo: Final[list[tuple[_Plugin, DistFacade]]] = []
+107.         #: The "hook relay", used to call a hook on all registered plugins.
+108.         #: See :ref:`calling`.
+109.         self.hook: Final = HookRelay()
+110.         #: The tracing entry point. See :ref:`tracing`.
+111.         self.trace: Final[_tracing.TagTracerSub] = _tracing.TagTracer().get(
+112.             "pluginmanage"
+113.         )
+114.         self._inner_hookexec = _multicall
+115. 
+116.     def _hookexec(
+117.         self,
+118.         hook_name: str,
+119.         methods: Sequence[HookImpl],
+120.         kwargs: Mapping[str, object],
+121.         firstresult: bool,
+122.     ) -> object | list[object]:
+123.         # called from all hookcaller instances.
+124.         # enable_tracing will set its own wrapping function at self._inner_hookexec
+125.         return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+126. 
+127.     def register(self, plugin: _Plugin, name: str | None = None) -> str | None:
+128.         """Register a plugin and return its name.
+129. 
+130.         :param name:
+131.             The name under which to register the plugin. If not specified, a
+132.             name is generated using :func:`get_canonical_name`.
+133. 
+134.         :returns:
+135.             The plugin name. If the name is blocked from registering, returns
+136.             ``None``.
+137. 
+138.         If the plugin is already registered, raises a :exc:`ValueError`.
+139.         """
+140.         plugin_name = name or self.get_canonical_name(plugin)
+141. 
+142.         if plugin_name in self._name2plugin:
+143.             if self._name2plugin.get(plugin_name, -1) is None:
+144.                 return None  # blocked plugin, return None to indicate no registration
+145.             raise ValueError(
+146.                 "Plugin name already registered: "
+147.                 f"{plugin_name}={plugin}\n{self._name2plugin}"
+148.             )
+149. 
+150.         if plugin in self._name2plugin.values():
+151.             raise ValueError(
+152.                 "Plugin already registered under a different name: "
+153.                 f"{plugin_name}={plugin}\n{self._name2plugin}"
+154.             )
+155. 
+156.         # XXX if an error happens we should make sure no state has been
+157.         # changed at point of return
+158.         self._name2plugin[plugin_name] = plugin
+159. 
+160.         # register matching hook implementations of the plugin
+161.         for name in dir(plugin):
+162.             hookimpl_opts = self.parse_hookimpl_opts(plugin, name)
+163.             if hookimpl_opts is not None:
+164.                 normalize_hookimpl_opts(hookimpl_opts)
+165.                 method: _HookImplFunction[object] = getattr(plugin, name)
+166.                 hookimpl = HookImpl(plugin, plugin_name, method, hookimpl_opts)
+167.                 name = hookimpl_opts.get("specname") or name
+168.                 hook: HookCaller | None = getattr(self.hook, name, None)
+169.                 if hook is None:
+170.                     hook = HookCaller(name, self._hookexec)
+171.                     setattr(self.hook, name, hook)
+172.                 elif hook.has_spec():
+173.                     self._verify_hook(hook, hookimpl)
+174.                     hook._maybe_apply_history(hookimpl)
+175.                 hook._add_hookimpl(hookimpl)
+176.         return plugin_name
+177. 
+178.     def parse_hookimpl_opts(self, plugin: _Plugin, name: str) -> HookimplOpts | None:
+179.         """Try to obtain a hook implementation from an item with the given name
+180.         in the given plugin which is being searched for hook impls.
+181. 
+182.         :returns:
+183.             The parsed hookimpl options, or None to skip the given item.
+184. 
+185.         This method can be overridden by ``PluginManager`` subclasses to
+186.         customize how hook implementation are picked up. By default, returns the
+187.         options for items decorated with :class:`HookimplMarker`.
+188.         """
+189.         method: object = getattr(plugin, name)
+190.         if not inspect.isroutine(method):
+191.             return None
+192.         try:
+193.             res: HookimplOpts | None = getattr(
+194.                 method, self.project_name + "_impl", None
+195.             )
+196.         except Exception:  # pragma: no cover
+197.             res = {}  # type: ignore[assignment] #pragma: no cover
+198.         if res is not None and not isinstance(res, dict):
+199.             # false positive
+200.             res = None  # type:ignore[unreachable] #pragma: no cover
+201.         return res
+202. 
+203.     def unregister(
+204.         self, plugin: _Plugin | None = None, name: str | None = None
+205.     ) -> Any | None:
+206.         """Unregister a plugin and all of its hook implementations.
+207. 
+208.         The plugin can be specified either by the plugin object or the plugin
+209.         name. If both are specified, they must agree.
+210. 
+211.         Returns the unregistered plugin, or ``None`` if not found.
+212.         """
+213.         if name is None:
+214.             assert plugin is not None, "one of name or plugin needs to be specified"
+215.             name = self.get_name(plugin)
+216.             assert name is not None, "plugin is not registered"
+217. 
+218.         if plugin is None:
+219.             plugin = self.get_plugin(name)
+220.             if plugin is None:
+221.                 return None
+222. 
+223.         hookcallers = self.get_hookcallers(plugin)
+224.         if hookcallers:
+225.             for hookcaller in hookcallers:
+226.                 hookcaller._remove_plugin(plugin)
+227. 
+228.         # if self._name2plugin[name] == None registration was blocked: ignore
+229.         if self._name2plugin.get(name):
+230.             assert name is not None
+231.             del self._name2plugin[name]
+232. 
+233.         return plugin
+234. 
+235.     def set_blocked(self, name: str) -> None:
+236.         """Block registrations of the given name, unregister if already registered."""
+237.         self.unregister(name=name)
+238.         self._name2plugin[name] = None
+239. 
+240.     def is_blocked(self, name: str) -> bool:
+241.         """Return whether the given plugin name is blocked."""
+242.         return name in self._name2plugin and self._name2plugin[name] is None
+243. 
+244.     def unblock(self, name: str) -> bool:
+245.         """Unblocks a name.
+246. 
+247.         Returns whether the name was actually blocked.
+248.         """
+249.         if self._name2plugin.get(name, -1) is None:
+250.             del self._name2plugin[name]
+251.             return True
+252.         return False
+253. 
+254.     def add_hookspecs(self, module_or_class: _Namespace) -> None:
+255.         """Add new hook specifications defined in the given ``module_or_class``.
+256. 
+257.         Functions are recognized as hook specifications if they have been
+258.         decorated with a matching :class:`HookspecMarker`.
+259.         """
+260.         names = []
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### 💬 Copilot
+
+The control flow looks suspiciously simple: a wrapper that suppresses an exception updates the result, but the stored exception may never get cleared. I’m confirming that against the failing scenario before patching.
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `bash`
+
+**Run targeted failing test**
+
+$ cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo && docker exec bugbash-44c726cc bash -lc 'cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs'
+
+<details>
+<summary>57 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-0.1.dev1+g2a7fa51bb -- /usr/local/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /repo
+configfile: tox.ini
+plugins: benchmark-5.2.3
+collecting ... collected 1 item
+
+testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc FAILED
+
+=================================== FAILURES ===================================
+___________________ test_suppress_inner_wrapper_teardown_exc ___________________
+
+    def test_suppress_inner_wrapper_teardown_exc() -> None:
+        out = []
+    
+        @hookimpl(wrapper=True)
+        def m1():
+            out.append("m1 init")
+            result = yield
+            out.append("m1 finish")
+            return result
+    
+        @hookimpl(wrapper=True)
+        def m2():
+            out.append("m2 init")
+            try:
+                yield
+                out.append("m2 unreachable")  # pragma: no cover
+            except ValueError:
+                out.append("m2 suppress")
+                return 22
+    
+        @hookimpl(wrapper=True)
+        def m3():
+            out.append("m3 init")
+            yield
+            out.append("m3 raise")
+            raise ValueError()
+    
+>       assert MC([m3, m2, m1], {}) == 22
+
+testing/test_multicall.py:473: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+testing/test_multicall.py:28: in MC
+    return caller("foo", hookfuncs, kwargs, firstresult)
+testing/test_multicall.py:452: in m1
+    result = yield
+testing/test_multicall.py:460: in m2
+    yield
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @hookimpl(wrapper=True)
+    def m3():
+        out.append("m3 init")
+        yield
+        out.append("m3 raise")
+>       raise ValueError()
+E       ValueError
+
+testing/test_multicall.py:471: ValueError
+=========================== short test summary info ============================
+FAILED testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc - ...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.09s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py\n@@\n             except StopIteration as si:\n                 result = si.value\n+                exception = None\n                 continue\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py
+```
+
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### 💬 Copilot
+
+The fix is tiny, so I’m validating the exact regression first and then the full suite in the same containerized environment.
+
+---
+
+<sub>⏱️ 58s</sub>
+
+### ✅ `bash`
+
+**Run targeted test and full pytest**
+
+$ cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo && docker exec bugbash-44c726cc bash -lc 'cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs && python3 -m pytest'
+
+<details>
+<summary>30 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-0.1.dev1+g2a7fa51bb -- /usr/local/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /repo
+configfile: tox.ini
+plugins: benchmark-5.2.3
+collecting ... collected 1 item
+
+testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc PASSED
+
+============================== 1 passed in 0.02s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-0.1.dev1+g2a7fa51bb
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /repo
+configfile: tox.ini
+testpaths: testing
+plugins: benchmark-5.2.3
+collected 126 items
+
+testing/test_details.py ..........                                       [  7%]
+testing/test_helpers.py ......                                           [ 12%]
+testing/test_hookcaller.py ......................                        [ 30%]
+testing/test_invocations.py ...............                              [ 42%]
+testing/test_multicall.py ........................                       [ 61%]
+testing/test_pluginmanager.py .......................................... [ 94%]
+.                                                                        [ 95%]
+testing/test_result.py .                                                 [ 96%]
+testing/test_tracer.py ....                                              [ 99%]
+testing/test_warnings.py .                                               [100%]
+
+============================= 126 passed in 0.34s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo && git --no-pager diff
+
+<details>
+<summary>13 lines</summary>
+
+```diff
+diff --git a/src/pluggy/_callers.py b/src/pluggy/_callers.py
+index 1241d55..47950e9 100644
+--- a/src/pluggy/_callers.py
++++ b/src/pluggy/_callers.py
+@@ -221,6 +221,7 @@ def _multicall(
+                 teardown.close()
+             except StopIteration as si:
+                 result = si.value
++                exception = None
+                 continue
+             except BaseException as e:
+                 # Chain exceptions through wrappers for better debugging:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_gpt-5.4_djfwvjdi/repo/src/pluggy/_callers.py (lines 198-228)
+
+<details>
+<summary>31 lines</summary>
+
+```
+198. 
+199.         # run all wrapper post-yield blocks
+200.         for teardown in reversed(teardowns):
+201.             try:
+202.                 if exception is not None:
+203.                     try:
+204.                         teardown.throw(exception)
+205.                     except RuntimeError as re:
+206.                         # StopIteration from generator causes RuntimeError
+207.                         # even for coroutine usage - see #544
+208.                         if (
+209.                             isinstance(exception, StopIteration)
+210.                             and re.__cause__ is exception
+211.                         ):
+212.                             teardown.close()
+213.                             continue
+214.                         else:
+215.                             raise
+216.                 else:
+217.                     teardown.send(result)
+218.                 # Following is unreachable for a well behaved hook wrapper.
+219.                 # Try to force finalizers otherwise postponed till GC action.
+220.                 # Note: close() may raise if generator handles GeneratorExit.
+221.                 teardown.close()
+222.             except StopIteration as si:
+223.                 result = si.value
+224.                 exception = None
+225.                 continue
+226.             except BaseException as e:
+227.                 # Chain exceptions through wrappers for better debugging:
+228.                 # preserve the causal relationship between wrapper failures
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `src/pluggy/_callers.py`: when a wrapper teardown handles an inner exception and exits via `StopIteration`, `_multicall` now clears the pending `exception` state instead of re-raising the suppressed error afterward.
+
+That restores the expected nested-wrapper behavior: an outer wrapper can catch an inner wrapper’s teardown exception and return a fallback result, rather than having the original exception leak through.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
