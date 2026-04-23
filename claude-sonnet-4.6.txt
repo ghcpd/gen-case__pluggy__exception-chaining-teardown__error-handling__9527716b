@@ -1,0 +1,680 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `186c2e0f-ff90-4f0b-875c-c23a298c5d24`  
+> - **Started:** 4/23/2026, 1:52:48 AM  
+> - **Duration:** 1m 5s  
+> - **Exported:** 4/23/2026, 1:53:54 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_68a85a79.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_68a85a79.txt.**
+
+/tmp/prompt_68a85a79.txt
+
+<details>
+<summary>54 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pytest-dev/pluggy
+7. - Local repo: /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo  (read & edit files here)
+8. - Docker container: bugbash-726754c9  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Wrapper plugins can no longer suppress exceptions from other wrappers after upgrade
+12. 
+13. Hi, I just upgraded pluggy to the latest development version and I'm running into something really frustrating. I have a pytest setup where I use multiple wrapper-style plugins. One of my plugins acts as a "safety net" — it wraps hook calls and catches any errors that happen during the cleanup phase of other plugins, logging the error and returning a fallback value instead.
+14. 
+15. This has been working fine for over a year. After upgrading, my safety net plugin no longer catches the errors. The exceptions from the inner plugin just blow right through as if my outer wrapper doesn't exist. My test suite is now failing with unexpected ValueError and RuntimeError exceptions that used to be gracefully handled.
+16. 
+17. To give some context: I have Plugin A which does some cleanup work after yield and might raise an error, and Plugin B which wraps around everything including Plugin A, catches any errors, and returns a safe default. Before the upgrade, Plugin B would successfully intercept Plugin A's error and my tests would get the fallback value. Now Plugin A's error just propagates to the test and crashes it.
+18. 
+19. I thought maybe it was a Python version issue (I recently upgraded to 3.12) or maybe something changed with how generators work, but I tried going back to Python 3.11 and still see the same problem. It also doesn't seem to be related to the order I register the plugins — I tried swapping the registration order and it didn't help.
+20. 
+21. This is blocking our CI pipeline because we rely on wrapper plugins being able to handle errors from other plugins. Is this a known regression? Has the behavior of nested wrappers changed intentionally?
+22. 
+23. Environment:
+24. - Python 3.11 and 3.12 (both affected)
+25. - Ubuntu 22.04
+26. - pluggy installed from main branch
+27. 
+28. ## Setup (if needed)
+29. ```bash
+30. docker exec bugbash-726754c9 bash -c "cd /repo && pip install -e ."
+31. ```
+32. 
+33. ## Testing
+34. Files are bind-mounted — edits in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo are immediately visible
+35. in the container. No sync step is needed.
+36. ```bash
+37. docker exec bugbash-726754c9 bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+38. ```
+39. 
+40. ## Workflow
+41. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo.
+42.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+43. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+44. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo.
+45. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+46.    docker exec bugbash-726754c9 bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs"
+47. 5. **Iterate** until all tests pass.
+48. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo && git diff` to output the final patch.
+49. 
+50. IMPORTANT:
+51. - Only modify files necessary to fix the bug.
+52. - Do NOT refactor or change unrelated code.
+53. - Ensure ALL existing tests still pass.
+54.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_callers.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_callers.py
+
+<details>
+<summary>241 lines</summary>
+
+```
+1. """
+2. Call loop machinery
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. from collections.abc import Generator
+8. from collections.abc import Mapping
+9. from collections.abc import Sequence
+10. import threading
+11. from typing import cast
+12. from typing import final
+13. from typing import NoReturn
+14. from typing import TYPE_CHECKING
+15. from typing import TypeAlias
+16. import warnings
+17. 
+18. from ._hooks import HookImpl
+19. from ._result import HookCallError
+20. from ._result import Result
+21. from ._warnings import PluggyTeardownRaisedWarning
+22. 
+23. 
+24. # Need to distinguish between old- and new-style hook wrappers.
+25. # Wrapping with a tuple is the fastest type-safe way I found to do it.
+26. Teardown: TypeAlias = Generator[None, object, object]
+27. 
+28. # Thread-local storage for hook call context tracking.
+29. _context_local = threading.local()
+30. 
+31. 
+32. @final
+33. class HookCallContext:
+34.     """Context object for the currently executing hook call.
+35. 
+36.     Provides metadata about the active hook execution, including the hook
+37.     name, call depth (for nested hook calls), and whether this is a
+38.     firstresult call. Accessible via :func:`get_hook_call_context`.
+39. 
+40.     .. versionadded:: 1.6.0
+41.     """
+42. 
+43.     __slots__ = ("hook_name", "depth", "firstresult", "caller_kwargs")
+44. 
+45.     def __init__(
+46.         self,
+47.         hook_name: str,
+48.         depth: int,
+49.         firstresult: bool,
+50.         caller_kwargs: Mapping[str, object],
+51.     ) -> None:
+52.         #: Name of the hook being called.
+53.         self.hook_name = hook_name
+54.         #: Nesting depth of hook calls, starting from 1.
+55.         self.depth = depth
+56.         #: Whether this hook call returns only the first result.
+57.         self.firstresult = firstresult
+58.         #: The keyword arguments passed to the hook call.
+59.         self.caller_kwargs = caller_kwargs
+60. 
+61.     def __repr__(self) -> str:
+62.         return (
+63.             f"<HookCallContext hook_name={self.hook_name!r} "
+64.             f"depth={self.depth} firstresult={self.firstresult}>"
+65.         )
+66. 
+67. 
+68. def get_hook_call_context() -> HookCallContext | None:
+69.     """Return the context of the currently executing hook call, or ``None``
+70.     if not inside a hook call.
+71. 
+72.     This can be used by hook implementations to inspect metadata about the
+73.     current hook execution, such as the hook name and nesting depth.
+74. 
+75.     .. versionadded:: 1.6.0
+76.     """
+77.     return getattr(_context_local, "current_context", None)
+78. 
+79. 
+80. def run_old_style_hookwrapper(
+81.     hook_impl: HookImpl, hook_name: str, args: Sequence[object]
+82. ) -> Teardown:
+83.     """
+84.     backward compatibility wrapper to run a old style hookwrapper as a wrapper
+85.     """
+86.     if TYPE_CHECKING:
+87.         teardown = cast(Teardown, hook_impl.function(*args))
+88.     else:
+89.         teardown = hook_impl.function(*args)
+90.     try:
+91.         next(teardown)
+92.     except StopIteration:
+93.         _raise_wrapfail(teardown, "did not yield")
+94.     try:
+95.         res = yield
+96.         result = Result(res, None, hook_name=hook_name)
+97.     except BaseException as exc:
+98.         result = Result(None, exc, hook_name=hook_name)
+99.     try:
+100.         teardown.send(result)
+101.     except StopIteration:
+102.         pass
+103.     except BaseException as e:
+104.         _warn_teardown_exception(hook_name, hook_impl, e)
+105.         raise
+106.     else:
+107.         _raise_wrapfail(teardown, "has second yield")
+108.     finally:
+109.         teardown.close()
+110.     return result.get_result()
+111. 
+112. 
+113. def _raise_wrapfail(
+114.     wrap_controller: Generator[None, object, object],
+115.     msg: str,
+116. ) -> NoReturn:
+117.     co = wrap_controller.gi_code  # type: ignore[attr-defined]
+118.     raise RuntimeError(
+119.         f"wrap_controller at {co.co_name!r} {co.co_filename}:{co.co_firstlineno} {msg}"
+120.     )
+121. 
+122. 
+123. def _warn_teardown_exception(
+124.     hook_name: str, hook_impl: HookImpl, e: BaseException
+125. ) -> None:
+126.     msg = (
+127.         f"A plugin raised an exception during an old-style hookwrapper teardown.\n"
+128.         f"Plugin: {hook_impl.plugin_name}, Hook: {hook_name}\n"
+129.         f"{type(e).__name__}: {e}\n"
+130.         f"For more information see https://pluggy.readthedocs.io/en/stable/api_reference.html#pluggy.PluggyTeardownRaisedWarning"  # noqa: E501
+131.     )
+132.     warnings.warn(PluggyTeardownRaisedWarning(msg), stacklevel=6)
+133. 
+134. 
+135. def _multicall(
+136.     hook_name: str,
+137.     hook_impls: Sequence[HookImpl],
+138.     caller_kwargs: Mapping[str, object],
+139.     firstresult: bool,
+140. ) -> object | list[object]:
+141.     """Execute a call into multiple python functions/methods and return the
+142.     result(s).
+143. 
+144.     ``caller_kwargs`` comes from HookCaller.__call__().
+145.     """
+146.     __tracebackhide__ = True
+147. 
+148.     # Set up hook call context for depth tracking and introspection.
+149.     parent_context = getattr(_context_local, "current_context", None)
+150.     depth = (parent_context.depth + 1) if parent_context is not None else 1
+151.     context = HookCallContext(hook_name, depth, firstresult, caller_kwargs)
+152.     _context_local.current_context = context
+153. 
+154.     results: list[object] = []
+155.     exception = None
+156.     teardowns: list[Teardown] = []
+157.     try:  # run impl and wrapper setup functions in a loop
+158.         for hook_impl in reversed(hook_impls):
+159.             try:
+160.                 args = [caller_kwargs[argname] for argname in hook_impl.argnames]
+161.             except KeyError as e:
+162.                 raise HookCallError(
+163.                     f"hook call must provide argument {e.args[0]!r}"
+164.                 ) from e
+165. 
+166.             if hook_impl.hookwrapper:
+167.                 function_gen = run_old_style_hookwrapper(hook_impl, hook_name, args)
+168. 
+169.                 next(function_gen)  # first yield
+170.                 teardowns.append(function_gen)
+171. 
+172.             elif hook_impl.wrapper:
+173.                 res = hook_impl.function(*args)
+174.                 # If this cast is not valid, a type error is raised below,
+175.                 # which is the desired response.
+176.                 if TYPE_CHECKING:
+177.                     function_gen = cast(Generator[None, object, object], res)
+178.                 else:
+179.                     function_gen = res
+180.                 try:
+181.                     next(function_gen)  # first yield
+182.                 except StopIteration:
+183.                     _raise_wrapfail(function_gen, "did not yield")
+184.                 teardowns.append(function_gen)
+185.             else:
+186.                 res = hook_impl.function(*args)
+187.                 if res is not None:
+188.                     results.append(res)
+189.                     if firstresult:  # halt further impl calls
+190.                         break
+191.     except BaseException as exc:
+192.         exception = exc
+193.     finally:
+194.         if firstresult:  # first result hooks return a single value
+195.             result = results[0] if results else None
+196.         else:
+197.             result = results
+198. 
+199.         # run all wrapper post-yield blocks
+200.         for teardown in reversed(teardowns):
+201.             try:
+202.                 if exception is not None:
+203.                     try:
+204.                         teardown.throw(exception)
+205.                     except RuntimeError as re:
+206.                         # StopIteration from generator causes RuntimeError
+207.                         # even for coroutine usage - see #544
+208.                         if (
+209.                             isinstance(exception, StopIteration)
+210.                             and re.__cause__ is exception
+211.                         ):
+212.                             teardown.close()
+213.                             continue
+214.                         else:
+215.                             raise
+216.                 else:
+217.                     teardown.send(result)
+218.                 # Following is unreachable for a well behaved hook wrapper.
+219.                 # Try to force finalizers otherwise postponed till GC action.
+220.                 # Note: close() may raise if generator handles GeneratorExit.
+221.                 teardown.close()
+222.             except StopIteration as si:
+223.                 result = si.value
+224.                 continue
+225.             except BaseException as e:
+226.                 # Chain exceptions through wrappers for better debugging:
+227.                 # preserve the causal relationship between wrapper failures
+228.                 # so the full context is available in tracebacks.
+229.                 if exception is not None and e is not exception:
+230.                     e.__cause__ = exception
+231.                 exception = e
+232.                 continue
+233.             _raise_wrapfail(teardown, "has second yield")
+234. 
+235.     if exception is not None:
+236.         _context_local.current_context = parent_context
+237.         raise exception
+238.     else:
+239.         _context_local.current_context = parent_context
+240.         return result
+241.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_result.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_result.py
+
+<details>
+<summary>156 lines</summary>
+
+```
+1. """
+2. Hook wrapper "result" utilities.
+3. """
+4. 
+5. from __future__ import annotations
+6. 
+7. import time
+8. from collections.abc import Callable
+9. from types import TracebackType
+10. from typing import cast
+11. from typing import final
+12. from typing import Generic
+13. from typing import TypeAlias
+14. from typing import TypeVar
+15. 
+16. 
+17. _ExcInfo: TypeAlias = tuple[type[BaseException], BaseException, TracebackType | None]
+18. ResultType = TypeVar("ResultType")
+19. 
+20. 
+21. class HookCallError(Exception):
+22.     """Hook was called incorrectly."""
+23. 
+24. 
+25. @final
+26. class Result(Generic[ResultType]):
+27.     """An object used to inspect and set the result in a :ref:`hook wrapper
+28.     <hookwrappers>`."""
+29. 
+30.     __slots__ = ("_result", "_exception", "_traceback", "_hook_name", "_created_at")
+31. 
+32.     def __init__(
+33.         self,
+34.         result: ResultType | None,
+35.         exception: BaseException | None,
+36.         hook_name: str | None = None,
+37.     ) -> None:
+38.         """:meta private:"""
+39.         self._result = result
+40.         self._exception = exception
+41.         # Exception __traceback__ is mutable, this keeps the original.
+42.         self._traceback = exception.__traceback__ if exception is not None else None
+43.         #: The name of the hook that produced this result, if available.
+44.         self._hook_name = hook_name
+45.         self._created_at = time.monotonic()
+46. 
+47.     @property
+48.     def hook_name(self) -> str | None:
+49.         """The name of the hook call that produced this result, or ``None``
+50.         if not available.
+51. 
+52.         .. versionadded:: 1.6.0
+53.         """
+54.         return self._hook_name
+55. 
+56.     @property
+57.     def created_at(self) -> float:
+58.         """Monotonic timestamp of when this result was created.
+59. 
+60.         .. versionadded:: 1.6.0
+61.         """
+62.         return self._created_at
+63. 
+64.     @property
+65.     def excinfo(self) -> _ExcInfo | None:
+66.         """:meta private:"""
+67.         exc = self._exception
+68.         if exc is None:
+69.             return None
+70.         else:
+71.             return (type(exc), exc, self._traceback)
+72. 
+73.     @property
+74.     def exception(self) -> BaseException | None:
+75.         """:meta private:"""
+76.         return self._exception
+77. 
+78.     @property
+79.     def exception_chain(self) -> list[BaseException]:
+80.         """Return the chain of exceptions linked via ``__cause__``.
+81. 
+82.         When exceptions propagate through multiple hook wrappers, each
+83.         wrapper's failure is chained via ``__cause__``. This property
+84.         returns the full chain as a list, from the most recent exception
+85.         to the original cause.
+86. 
+87.         Returns an empty list if there is no exception.
+88. 
+89.         .. versionadded:: 1.6.0
+90.         """
+91.         chain: list[BaseException] = []
+92.         exc = self._exception
+93.         seen: set[int] = set()
+94.         while exc is not None and id(exc) not in seen:
+95.             chain.append(exc)
+96.             seen.add(id(exc))
+97.             exc = exc.__cause__
+98.         return chain
+99. 
+100.     @classmethod
+101.     def from_call(
+102.         cls,
+103.         func: Callable[[], ResultType],
+104.         hook_name: str | None = None,
+105.     ) -> Result[ResultType]:
+106.         """:meta private:"""
+107.         __tracebackhide__ = True
+108.         result = exception = None
+109.         try:
+110.             result = func()
+111.         except BaseException as exc:
+112.             exception = exc
+113.         return cls(result, exception, hook_name=hook_name)
+114. 
+115.     def force_result(self, result: ResultType) -> None:
+116.         """Force the result(s) to ``result``.
+117. 
+118.         If the hook was marked as a ``firstresult`` a single value should
+119.         be set, otherwise set a (modified) list of results. Any exceptions
+120.         found during invocation will be deleted.
+121. 
+122.         This overrides any previous result or exception.
+123.         """
+124.         self._result = result
+125.         self._exception = None
+126.         self._traceback = None
+127. 
+128.     def force_exception(self, exception: BaseException) -> None:
+129.         """Force the result to fail with ``exception``.
+130. 
+131.         This overrides any previous result or exception.
+132. 
+133.         .. versionadded:: 1.1.0
+134.         """
+135.         self._result = None
+136.         self._exception = exception
+137.         self._traceback = exception.__traceback__ if exception is not None else None
+138. 
+139.     def get_result(self) -> ResultType:
+140.         """Get the result(s) for this hook call.
+141. 
+142.         If the hook was marked as a ``firstresult`` only a single value
+143.         will be returned, otherwise a list of results.
+144.         """
+145.         __tracebackhide__ = True
+146.         exc = self._exception
+147.         tb = self._traceback
+148.         if exc is None:
+149.             return cast(ResultType, self._result)
+150.         else:
+151.             raise exc.with_traceback(tb)
+152. 
+153. 
+154. # Historical name (pluggy<=1.2), kept for backward compatibility.
+155. _Result = Result
+156.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### 💬 Copilot
+
+Now I understand the bug. In `_multicall`'s teardown loop, when an outer wrapper catches an exception and suppresses it (raising `StopIteration`), the `exception` variable is never cleared. So even though the wrapper successfully suppressed it, the exception is still raised at the end.
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_callers.py.**
+
+/tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_callers.py
+
+```
+File /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo/src/pluggy/_callers.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 53s</sub>
+
+### ✅ `bash`
+
+**Run the target test**
+
+$ docker exec bugbash-726754c9 bash -c "cd /repo && python3 -m pytest testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc -xvs 2>&1"
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-0.1.dev1+g2a7fa51bb -- /usr/local/bin/python3
+cachedir: .pytest_cache
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /repo
+configfile: tox.ini
+plugins: benchmark-5.2.3
+collecting ... collected 1 item
+
+testing/test_multicall.py::test_suppress_inner_wrapper_teardown_exc PASSED
+
+============================== 1 passed in 0.05s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### 💬 Copilot
+
+Target test passes. Now let's run the full test suite:
+
+---
+
+<sub>⏱️ 58s</sub>
+
+### ✅ `bash`
+
+**Run all tests**
+
+$ docker exec bugbash-726754c9 bash -c "cd /repo && python3 -m pytest testing/ -x --ignore=testing/benchmark.py 2>&1"
+
+<details>
+<summary>19 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.3, pluggy-0.1.dev1+g2a7fa51bb
+benchmark: 5.2.3 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /repo
+configfile: tox.ini
+plugins: benchmark-5.2.3
+collected 126 items
+
+testing/test_details.py ..........                                       [  7%]
+testing/test_helpers.py ......                                           [ 12%]
+testing/test_hookcaller.py ......................                        [ 30%]
+testing/test_invocations.py ...............                              [ 42%]
+testing/test_multicall.py ........................                       [ 61%]
+testing/test_pluginmanager.py .......................................... [ 94%]
+.                                                                        [ 95%]
+testing/test_result.py .                                                 [ 96%]
+testing/test_tracer.py ....                                              [ 99%]
+testing/test_warnings.py .                                               [100%]
+
+============================= 126 passed in 0.35s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### 💬 Copilot
+
+All 126 tests pass. Here's the fix:
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Show the final patch**
+
+$ cd /tmp/bugbash_gen-case__pluggy__exception-chaining-teardown__error-handling__9527716b_claude-sonnet-4.6_e5alts7r/repo && git diff
+
+<details>
+<summary>13 lines</summary>
+
+```diff
+diff --git a/src/pluggy/_callers.py b/src/pluggy/_callers.py
+index 1241d55..47950e9 100644
+--- a/src/pluggy/_callers.py
++++ b/src/pluggy/_callers.py
+@@ -221,6 +221,7 @@ def _multicall(
+                 teardown.close()
+             except StopIteration as si:
+                 result = si.value
++                exception = None
+                 continue
+             except BaseException as e:
+                 # Chain exceptions through wrappers for better debugging:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 5s</sub>
+
+### 💬 Copilot
+
+**Root cause**: In `_multicall`'s teardown loop, when an outer wrapper catches a thrown exception and suppresses it (by returning normally, which raises `StopIteration`), the `exception` variable was never cleared. So after the loop, `exception is not None` caused the suppressed exception to be re-raised anyway.
+
+**Fix**: Add `exception = None` after `result = si.value` when a `StopIteration` is caught — this correctly signals that the wrapper successfully suppressed the exception.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

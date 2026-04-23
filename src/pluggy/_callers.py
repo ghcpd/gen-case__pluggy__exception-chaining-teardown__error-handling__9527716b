@@ -221,6 +221,7 @@ def _multicall(
                 teardown.close()
             except StopIteration as si:
                 result = si.value
+                exception = None
                 continue
             except BaseException as e:
                 # Chain exceptions through wrappers for better debugging:
